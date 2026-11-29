@@ -1,0 +1,50 @@
+#!/usr/bin/env lua
+local dir = arg[0]:match("^(.*)/bin/[^/]*$") or "."
+package.path = dir .. "/?.lua;" .. dir .. "/?/init.lua;" .. package.path
+local M = require("signal_to_touch_lag")
+
+local USAGE = "usage: signal-to-touch-lag accounts.csv [--within DAYS]\nCSV columns: account, signal_on (yyyy-mm-dd), first_touch_on (yyyy-mm-dd, empty = not touched yet). --within is set by you (default 7). More: https://www.onegtmlab.dev/blog/intent-based-linkedin-outreach-the-workflow-for-2026\n"
+local function fail(msg, usage)
+  io.stderr:write("error: " .. msg .. "\n")
+  if usage then io.stderr:write(USAGE) end
+  os.exit(1)
+end
+
+if arg[1] == "-h" or arg[1] == "--help" then
+  io.stderr:write(USAGE)
+  os.exit(0)
+end
+if #arg == 0 then io.stderr:write(USAGE); os.exit(2) end
+
+local pos, within = {}, nil
+local i = 1
+while i <= #arg do
+  local a = arg[i]
+  local name, val = a:match("^(%-%-[%w%-]+)=(.*)$")
+  if not name then name = a end
+  local function value()
+    if val ~= nil then return val end
+    i = i + 1
+    if arg[i] == nil then fail("option " .. name .. " needs a value", true) end
+    return arg[i]
+  end
+  if name == "--within" then
+    local v = value()
+    if not v:match("^%d+$") then fail("bad --within '" .. v .. "' (use a whole number of days, 0 or more)") end
+    within = tonumber(v)
+  elseif a:match("^%-") then
+    fail("unknown option " .. a, true)
+  else
+    pos[#pos + 1] = a
+  end
+  i = i + 1
+end
+if #pos ~= 1 then fail("expected one CSV file", true) end
+
+local f, err = io.open(pos[1], "r")
+if not f then fail(tostring(err)) end
+local text = f:read("a"); f:close()
+if text == nil then fail("cannot read " .. pos[1]) end
+local ok, res = pcall(M.analyze, text, { within = within })
+if not ok then fail(tostring(res)) end
+io.write(M.render(res))

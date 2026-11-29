@@ -1,0 +1,10 @@
+{
+  "name": "signal-to-touch-lag",
+  "description": "Lua library and CLI: days from a buying signal to the first touch, median, p90, fixed bands and accounts not yet touched, from a CSV.",
+  "sidebar": [
+    {
+      "title": "Overview",
+      "href": "/"
+    }
+  ]
+}
